@@ -377,4 +377,11 @@ describe TermColors do
     obj.parse_rgb_function(bad).should be_nil
     obj.parse_hsl_function(bad).should be_nil
   end
+  it "ignores bits above the low 24 in lighter and darker" do
+    obj = ClsColors.new
+    obj.lighter(0xff800000_u32).should eq 0xc00000
+    obj.darker(0xffff0000_i64).should eq 0x800000
+    obj.lighter(-1, 0).should eq -1
+    obj.darker(0x123456_u32, 0).should eq 0x123456
+  end
 end

@@ -349,8 +349,8 @@ module TermColors
   # expose), whereas Qt scales HSV *value*; results are visually close but not
   # bit-identical to Qt.
   def lighter(color : Int, factor : Int = 150) : Int32
-    return color.to_i32 if factor <= 0
-    h, s, l = rgb_to_hsl color.to_i32
+    return color.to_i32! if factor <= 0
+    h, s, l = rgb_to_hsl color.to_i32!
     hsl_to_rgb h, s, (l * factor / 100.0).clamp(0.0, 1.0)
   end
 
@@ -359,8 +359,8 @@ module TermColors
   # lightness, so `200` scales it ×0.5, `100` is a no-op. `factor <= 0` returns
   # *color* unchanged. See `#lighter` for the HSL-vs-HSV caveat.
   def darker(color : Int, factor : Int = 200) : Int32
-    return color.to_i32 if factor <= 0
-    h, s, l = rgb_to_hsl color.to_i32
+    return color.to_i32! if factor <= 0
+    h, s, l = rgb_to_hsl color.to_i32!
     hsl_to_rgb h, s, (l * 100.0 / factor).clamp(0.0, 1.0)
   end
 
