@@ -98,7 +98,8 @@ use the ready-made `TermColors::Data` class.
 
 Tables: `Xterm` (16 ANSI colors as hex), `ColorNames` (name -> 16-color index),
 `HI2RGB`/`HI2HH` (256-color index -> RGB tuple / hex), `HI2LI`/`HI2LN`
-(256-color index -> 8-color index / name), `XTERM88_RGB` (88-color index -> RGB
+(256-color index -> 8-color index / name), `HI2ANSI` (256-color index ->
+16-color index), `XTERM88_RGB` (88-color index -> RGB
 tuple), `HI2XTERM88` (256-color index -> 88-color index), `HSV_LUT` (`hsv_i(h)` for each
 integer hue).
 

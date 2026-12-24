@@ -65,7 +65,7 @@ describe TermColors do
     r = obj.reduce 98, 8
     r.should eq 4
     r = obj.reduce 98, 16
-    r.should eq 4
+    r.should eq 12
     r = obj.reduce 98, 2
     r.should eq 0
   end
@@ -320,5 +320,30 @@ describe TermColors do
     # Other pairs split midway between the two candidates.
     obj.readable_on(0x707070, 0x000000, 0x808080).should eq 0x000000
     obj.readable_on(0x909090, 0x808080, 0xffffff).should eq 0xffffff
+  end
+  it "keeps the hue and picks the nearer brightness for 16 colors" do
+    obj = ClsColors.new
+    {
+      0x303030 => "30", 0x585858 => "90", 0x808080 => "90", 0xbcbcbc => "37", 0xfafafa => "97",
+      0xff8800 => "91", 0x8b4513 => "31", 0x800000 => "31", 0x50fa7b => "92", 0x008000 => "32",
+      0x5f87af => "94", 0x000080 => "34", 0xf1fa8c => "93",
+    }.each { |color, sgr| obj.sgr_color(color, true, 16).should eq sgr }
+    obj.sgr_color(0xff8800, false, 16).should eq "101"
+
+    TermColors::HI2ANSI.each_with_index do |ansi, idx|
+      obj.reduce(idx, 16).should eq ansi
+      ansi.should eq idx if idx < 16
+      # Only neutrals may move between black and white; hues never change.
+      low = TermColors::HI2LI[idx]
+      low.in?(0, 7) ? (ansi % 8).in?(0, 7).should(be_true) : (ansi % 8).should(eq low)
+    end
+  end
+  it "never uses bright colors below 16 colors" do
+    obj = ClsColors.new
+    (16...256).each do |idx|
+      obj.reduce(idx, 8).should eq TermColors::HI2LI[idx]
+      obj.reduce(idx, 15).should eq TermColors::HI2LI[idx]
+    end
+    obj.sgr_color(0xff8800, true, 8).should eq "31"
   end
 end

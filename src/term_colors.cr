@@ -521,7 +521,9 @@ module TermColors
   # A *total* of 88 maps a 256-palette index to the nearest entry of xterm's
   # 88-color palette. Any other total strictly between 16 and 256 names no
   # known palette, so only indices 0-15 are trusted there and it reduces like
-  # a 16-color terminal.
+  # a 16-color terminal: the hue comes from `HI2LI`, and the normal or bright
+  # variant is whichever is nearer (see `HI2ANSI`). Totals below 16 have no
+  # bright colors to reduce to.
   def reduce(color, total)
     if color >= 16 && total == 88
       return HI2XTERM88[color]
@@ -529,7 +531,7 @@ module TermColors
     # Independent `if`s (not `elsif`): reducing to 2 colors requires first
     # collapsing a high color into the 8-color range (256->8->2).
     if color >= 16 && total < 256
-      color = HI2LI[color]
+      color = total >= 16 ? HI2ANSI[color] : HI2LI[color]
     end
     if color >= 8 && total <= 8
       color -= 8
@@ -776,6 +778,22 @@ module TermColors
   HI2XTERM88 = begin
     d = Data.new
     HI2RGB.map { |red, green, blue| d.match88(red, green, blue) }
+  end
+
+  # Mapping of high color (256) indices to 16-color (ANSI) indices.
+  #
+  # Keeps the hue `HI2LI` assigns and only picks the brightness: the nearer of
+  # the normal and bright variants, or for neutrals (black/white in `HI2LI`)
+  # the nearest of the four grays. Taking the nearest of all 16 colors instead
+  # would lose hues, e.g. turn orange into gray.
+  HI2ANSI = begin
+    d = Data.new
+    Array(Int32).new(256) do |idx|
+      next idx if idx < 16
+      low = HI2LI[idx]
+      candidates = low.in?(0, 7) ? [0, 7, 8, 15] : [low, low + 8]
+      candidates.min_by { |ansi| d.color_distance(*HI2RGB[idx], *HI2RGB[ansi]) }
+    end
   end
 
   # Represents Colors class. Use when a class is preferred over a module.
