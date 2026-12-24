@@ -142,7 +142,7 @@ module TermColors
 
     # Single hash probe on the cache-hit path; old `has_key?` + `[]` probed twice.
     CACHE_MATCH.fetch(hash) do
-      li = nearest_index(HI2RGB, r1, g1, b1)
+      li = nearest_256(r1, g1, b1)
       CACHE_MATCH.clear if CACHE_MATCH.size >= CACHE_MATCH_LIMIT
       CACHE_MATCH[hash] = li
     end
@@ -158,6 +158,48 @@ module TermColors
       CACHE_MATCH_88.clear if CACHE_MATCH_88.size >= CACHE_MATCH_LIMIT
       CACHE_MATCH_88[hash] = li
     end
+  end
+
+  # Same result as `nearest_index(HI2RGB, ...)`, without scanning the cube and
+  # the gray ramp. `#color_distance` is a weighted sum of per-channel squares,
+  # so the nearest cube entry has the nearest level on each axis, and the
+  # nearest gray is the one closest to the weighted mean of the channels.
+  # Ties go to the lower index throughout.
+  private def nearest_256(r1 : Int32, g1 : Int32, b1 : Int32) : Int32
+    ldiff = Int32::MAX
+    li = 0
+    16.times do |i|
+      c = HI2RGB.unsafe_fetch(i)
+      diff = color_distance(r1, g1, b1, c[0], c[1], c[2])
+      if diff < ldiff
+        ldiff = diff
+        li = i
+      end
+    end
+
+    cube = 16 + 36 * cube_level(r1) + 6 * cube_level(g1) + cube_level(b1)
+    # Weights are the squares of 30/59/11, summing to 4502; ramp entry `k` is
+    # `8 + 10k`, and this is `(mean - 8) / 10` rounded half down.
+    mean = 900 &* r1 &+ 3481 &* g1 &+ 121 &* b1
+    gray = 232 + ((mean &- 13 * 4502 &+ 45019) // 45020).clamp(0, 23)
+
+    {cube, gray}.each do |i|
+      c = HI2RGB[i]
+      diff = color_distance(r1, g1, b1, c[0], c[1], c[2])
+      if diff < ldiff
+        ldiff = diff
+        li = i
+      end
+    end
+    li
+  end
+
+  # Index (0..5) of the color cube level (0, 95, 135, 175, 215, 255) nearest
+  # to a channel value.
+  private def cube_level(v : Int32) : Int32
+    return 0 if v <= 47
+    return 1 if v <= 115
+    v >= 255 ? 5 : (v - 36) // 40
   end
 
   # Index of the entry of *palette* nearest to the color by `#color_distance`;

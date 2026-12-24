@@ -298,4 +298,18 @@ describe TermColors do
     TermColors::HI2XTERM88[9].should eq 9
     TermColors::HI2XTERM88.each_with_index { |v, i| ClsColors.new.reduce(i, 88).should eq(i < 16 ? i : v) }
   end
+  it "matches the same index as a full palette scan" do
+    obj = ClsColors.new
+    scan = ->(r : Int32, g : Int32, b : Int32) do
+      (0...256).min_by { |i| obj.color_distance(r, g, b, *TermColors::HI2RGB[i]) }
+    end
+    # Values around the cube and gray ramp decision boundaries.
+    values = [0, 3, 13, 47, 48, 95, 115, 116, 155, 156, 195, 196, 235, 236, 243, 255]
+    values.each do |red|
+      values.each do |green|
+        values.each { |blue| obj.match(red, green, blue).should eq scan.call(red, green, blue) }
+      end
+    end
+    (0..255).each { |v| obj.match(v, v, v).should eq scan.call(v, v, v) }
+  end
 end
