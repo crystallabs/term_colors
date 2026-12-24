@@ -211,7 +211,7 @@ module TermColors
   # Index of the entry of *palette* nearest to the color by `#color_distance`;
   # an exact match wins, and the lowest index wins a tie.
   private def nearest_index(palette : Array(Tuple(Int32, Int32, Int32)), r1 : Int32, g1 : Int32, b1 : Int32) : Int32
-    ldiff = Int32::MAX # Match type of `CACHE_MATCH` above.
+    ldiff = Int32::MAX
     li = -1
     i = 0
 
