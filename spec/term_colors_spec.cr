@@ -260,4 +260,12 @@ describe TermColors do
     obj.convert([255.0, 136.0, 0.0]).should eq 0xff8800
     obj.convert({255_u8, 136_u8, 0_u8}).should eq 0xff8800
   end
+  it "raises on malformed hex strings in hex_to_int and hex_to_rgb" do
+    obj = ClsColors.new
+    ["", "#", "ffffff", "fff", "#12345", "#-12345", "#+fffff", "#1234567", "#ggg", "#\u00e9a"].each do |hex|
+      expect_raises(ArgumentError) { obj.hex_to_int(hex) }
+      expect_raises(ArgumentError) { obj.hex_to_rgb(hex) }
+    end
+    obj.hex_to_int("#FF8800").should eq 0xff8800
+  end
 end

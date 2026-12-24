@@ -583,17 +583,30 @@ module TermColors
   end
 
   # Converts a hex color value (`#abc` or `#rrggbb`) to a 24-bit `0xRRGGBB`
-  # integer.
+  # integer. Raises `ArgumentError` on anything else; see `#convert` for a
+  # parser that never raises.
   def hex_to_int(hex : String) : Int32
-    col = hex[1..].to_i(16)
-    if hex.size == 4
-      # Expand `#abc` into `#aabbcc` arithmetically: each nibble `n` becomes
-      # the byte `nn`, i.e. `n * 0x11`, which avoids building a 7-char string.
-      col = (((col >> 8) & 0xf) * 0x11) << 16 |
-            (((col >> 4) & 0xf) * 0x11) << 8 |
-            (col & 0xf) * 0x11
+    parse_hex(hex) || raise ArgumentError.new("Invalid hex color: #{hex.inspect}")
+  end
+
+  # Parses `#rgb`/`#rrggbb` into `0xRRGGBB`, or returns `nil` when malformed.
+  # Works on the bytes, so it allocates nothing.
+  private def parse_hex(hex : String) : Int32?
+    bytes = hex.to_slice
+    return unless bytes.size.in?(4, 7) && bytes[0] == '#'.ord
+
+    col = 0
+    (1...bytes.size).each do |i|
+      digit = bytes[i].unsafe_chr.to_i?(16) || return
+      col = (col << 4) | digit
     end
-    col
+    return col if bytes.size == 7
+
+    # Expand `#abc` into `#aabbcc` arithmetically: each nibble `n` becomes
+    # the byte `nn`, i.e. `n * 0x11`.
+    (((col >> 8) & 0xf) * 0x11) << 16 |
+      (((col >> 4) & 0xf) * 0x11) << 8 |
+      (col & 0xf) * 0x11
   end
 
   # Maps a 256-color palette index to its native 24-bit `0xRRGGBB` value (used
