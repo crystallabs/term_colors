@@ -720,6 +720,7 @@ module TermColors
   # is a pure color library with no compositing). Returns `nil` when fewer
   # than three components parse.
   def parse_rgb_function(value : String) : Int32?
+    return unless value.valid_encoding? # a regex match would raise
     comps = value.scan(CSS_RGB_COMPONENT)
     return if comps.size < 3
     rgb css_component(comps[0]), css_component(comps[1]), css_component(comps[2])
@@ -730,6 +731,7 @@ module TermColors
   # unitless = degrees); *s*/*l* are percentages. Returns `nil` when fewer
   # than three numbers parse.
   def parse_hsl_function(value : String) : Int32?
+    return unless value.valid_encoding? # a regex match would raise
     # `CSS_NUM` itself, not an interpolated `/(#{CSS_NUM})/` literal: a regex
     # literal with interpolation is compiled anew on every evaluation.
     nums = value.scan(CSS_NUM)

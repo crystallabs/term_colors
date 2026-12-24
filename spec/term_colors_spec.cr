@@ -371,4 +371,10 @@ describe TermColors do
     obj.match88(0, 256 + 139, 0).should eq obj.match88(0, 255, 0)
     obj.match88(1, 139, 0).should eq 20
   end
+  it "returns nil for CSS function bodies that are not valid UTF-8" do
+    obj = ClsColors.new
+    bad = String.new(Bytes[0xff, 0x31, 0x20, 0x32, 0x20, 0x33])
+    obj.parse_rgb_function(bad).should be_nil
+    obj.parse_hsl_function(bad).should be_nil
+  end
 end
