@@ -363,4 +363,12 @@ describe TermColors do
     obj.match(0, 0, 0).should eq 0
     obj.match88(0, 0, 0).should eq 0
   end
+  it "clamps out-of-range channels instead of caching them under another color" do
+    obj = ClsColors.new
+    obj.match(0, 256 + 95, 0).should eq obj.match(0, 255, 0)
+    obj.match(1, 95, 0).should eq 22
+    obj.match(-5, 300_i64, 0).should eq 10
+    obj.match88(0, 256 + 139, 0).should eq obj.match88(0, 255, 0)
+    obj.match88(1, 139, 0).should eq 20
+  end
 end

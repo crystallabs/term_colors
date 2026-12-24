@@ -140,13 +140,15 @@ module TermColors
   def match(r1 : Int, g1 : Int, b1 : Int)
     # Normalize to Int32 up front: the shifts below would overflow a narrow
     # type (`UInt8`), and `color_distance` would underflow an unsigned one.
-    r1 = r1.to_i32; g1 = g1.to_i32; b1 = b1.to_i32
+    # Clamped, since a channel spilling into the next one would store the
+    # result under some other color.
+    r1 = r1.clamp(0, 255).to_i32; g1 = g1.clamp(0, 255).to_i32; b1 = b1.clamp(0, 255).to_i32
     cached_match(CACHE_MATCH, rgb(r1, g1, b1)) { nearest_256(r1, g1, b1) }
   end
 
   # Like `#match`, but against xterm's 88-color palette (`XTERM88_RGB`).
   def match88(r1 : Int, g1 : Int, b1 : Int) : Int32
-    r1 = r1.to_i32; g1 = g1.to_i32; b1 = b1.to_i32
+    r1 = r1.clamp(0, 255).to_i32; g1 = g1.clamp(0, 255).to_i32; b1 = b1.clamp(0, 255).to_i32
     cached_match(CACHE_MATCH_88, rgb(r1, g1, b1)) { nearest_index(XTERM88_RGB, r1, g1, b1) }
   end
 
