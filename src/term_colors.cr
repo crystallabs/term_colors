@@ -7,7 +7,7 @@
 #     4. High color (256-color)
 #     5. TrueColor (16M-color/24-bit color)
 module TermColors
-  VERSION = "2.1.0"
+  VERSION = "2.2.0"
 
   # Number of bits in a slot index of the `#match` caches.
   CACHE_MATCH_BITS = 12
