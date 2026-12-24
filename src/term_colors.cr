@@ -117,10 +117,6 @@ module TermColors
     pal
   end
 
-  # Mapping of high color (256) indices to the nearest 88-color palette
-  # index; filled on first use by `#reduce`.
-  HI2XTERM88 = [] of Int32
-
   # Storage cache for `#match88`, bounded by `CACHE_MATCH_LIMIT`.
   CACHE_MATCH_88 = {} of Int32 => Int32
 
@@ -484,7 +480,7 @@ module TermColors
   # a 16-color terminal.
   def reduce(color, total)
     if color >= 16 && total == 88
-      return hi_to_xterm88(color)
+      return HI2XTERM88[color]
     end
     # Independent `if`s (not `elsif`): reducing to 2 colors requires first
     # collapsing a high color into the 8-color range (256->8->2).
@@ -498,14 +494,6 @@ module TermColors
       color %= 2
     end
     color
-  end
-
-  # 256-palette index -> nearest 88-color palette index.
-  private def hi_to_xterm88(color : Int) : Int32
-    if HI2XTERM88.empty?
-      HI2RGB.each { |rgb| HI2XTERM88 << nearest_index(XTERM88_RGB, rgb[0], rgb[1], rgb[2]) }
-    end
-    HI2XTERM88[color]
   end
 
   # Parses a color spec into the native color value: `-1` for the terminal
@@ -738,6 +726,12 @@ module TermColors
   HSV_LUT = begin
     d = Data.new
     Array(Int32).new(360) { |hue| d.hsv_i(hue) }
+  end
+
+  # Mapping of high color (256) indices to the nearest 88-color palette index.
+  HI2XTERM88 = begin
+    d = Data.new
+    HI2RGB.map { |red, green, blue| d.match88(red, green, blue) }
   end
 
   # Represents Colors class. Use when a class is preferred over a module.

@@ -293,4 +293,9 @@ describe TermColors do
     obj.rgb_channels(0xff112233_u32).should eq({0x11, 0x22, 0x33})
     obj.sgr_color(0xff112233_i64, true, 0x1000000).should eq "38;2;17;34;51"
   end
+  it "has a complete 256 to 88 color table" do
+    TermColors::HI2XTERM88.size.should eq 256
+    TermColors::HI2XTERM88[9].should eq 9
+    TermColors::HI2XTERM88.each_with_index { |v, i| ClsColors.new.reduce(i, 88).should eq(i < 16 ? i : v) }
+  end
 end
