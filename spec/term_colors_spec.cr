@@ -384,4 +384,26 @@ describe TermColors do
     obj.lighter(-1, 0).should eq -1
     obj.darker(0x123456_u32, 0).should eq 0x123456
   end
+  it "reduces to 2 colors by brightness" do
+    obj = ClsColors.new
+    {0 => 0, 1 => 1, 4 => 0, 7 => 1, 8 => 0, 10 => 1, 11 => 1, 15 => 1, 16 => 0, 21 => 0, 231 => 1, 232 => 0, 255 => 1}.each do |idx, reduced|
+      obj.reduce(idx, 2).should eq reduced
+    end
+    obj.reduce(-1, 2).should eq -1
+  end
+  it "keeps text readable on 2-color terminals" do
+    obj = ClsColors.new
+    # Every named color but black is visible as text on black.
+    TermColors::Xterm.each_with_index do |hex, i|
+      obj.sgr_color(obj.hex_to_int(hex), true, 2).should eq(i == 0 ? "30" : "31")
+    end
+    obj.sgr_color(0x000000, false, 2).should eq "40"
+    # White on blue.
+    obj.sgr_color(0xffffff, true, 2).should eq "31"
+    obj.sgr_color(0x0000ee, false, 2).should eq "40"
+    # Dark on light.
+    obj.sgr_color(0x101010, true, 2).should eq "30"
+    obj.sgr_color(0xf5f5f5, false, 2).should eq "41"
+    obj.sgr_color(-1, true, 2).should eq "39"
+  end
 end

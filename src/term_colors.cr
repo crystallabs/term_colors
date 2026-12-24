@@ -530,20 +530,21 @@ module TermColors
   # a 16-color terminal: the hue comes from `HI2LI`, and the normal or bright
   # variant is whichever is nearer (see `HI2ANSI`). Totals below 16 have no
   # bright colors to reduce to.
+  #
+  # A *total* of 2 or less yields 1 (light) for a color whose `#luminance` is
+  # above one half, else 0 (dark); 0 and 1 count as already reduced.
   def reduce(color, total)
+    if color >= 2 && total <= 2
+      return luminance(palette_to_rgb(color)) > 0.5 ? 1 : 0
+    end
     if color >= 16 && total == 88
       return HI2XTERM88[color]
     end
-    # Independent `if`s (not `elsif`): reducing to 2 colors requires first
-    # collapsing a high color into the 8-color range (256->8->2).
     if color >= 16 && total < 256
       color = total >= 16 ? HI2ANSI[color] : HI2LI[color]
     end
     if color >= 8 && total <= 8
       color -= 8
-    end
-    if color >= 2 && total <= 2
-      color %= 2
     end
     color
   end
@@ -659,7 +660,8 @@ module TermColors
   # `0xRRGGBB`); `fg` selects foreground (38/3x/9x) vs background (48/4x/10x).
   # A monochrome target (`colors < 2`) is treated like the default color: no
   # palette entry can be meaningful there, so the terminal's own default is
-  # emitted.
+  # emitted. With 2 colors, a background is light (1) if its `#luminance` is
+  # above one half, and a foreground is light unless it is nearly black.
   def sgr_color(color : Int, fg : Bool, colors : Int) : String
     String.build(16) { |io| sgr_color_to(io, color, fg, colors) }
   end
@@ -677,6 +679,14 @@ module TermColors
 
     if colors >= 0x1000000
       io << (fg ? 38 : 48) << ";2;" << r << ';' << g << ';' << b
+      return
+    end
+
+    if colors == 2
+      # A foreground is judged more leniently: by luminance, blue or red text
+      # would turn dark and vanish on the usual dark background.
+      light = fg ? {r, g, b}.max >= 0x40 : luminance(rgb(r, g, b)) > 0.5
+      sgr_index_to(io, light ? 1 : 0, fg)
       return
     end
 
