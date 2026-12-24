@@ -519,9 +519,9 @@ module TermColors
   # :ditto:
   def convert(color : String)
     # Most specs ("#ff8800", "white") contain no separators; only pay for the
-    # regex rewrite when a `-` or ` ` is present.
+    # rewrite when a `-` or ` ` is present.
     if color.includes?('-') || color.includes?(' ')
-      color = color.gsub(/[\- ]/, "")
+      color = color.delete { |char| char == '-' || char == ' ' }
     end
     # The two hex-with-alpha forms (`#rgba`, `#rrggbbaa`) are accepted by
     # dropping the alpha channel — this is a pure color library with no
