@@ -376,7 +376,9 @@ module TermColors
   # Unpacks a packed `0xRRGGBB` integer into its `{r, g, b}` byte channels.
   # Shared by `#mix`/`#sgr_color`/`#hex_to_rgb`.
   private def unpack_rgb(rgb : Int) : Tuple(Int32, Int32, Int32)
-    rgb = rgb.to_i32
+    # `to_i32!`: only the low 24 bits matter, so higher ones (an ARGB alpha,
+    # say) must not raise.
+    rgb = rgb.to_i32!
     {(rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff}
   end
 

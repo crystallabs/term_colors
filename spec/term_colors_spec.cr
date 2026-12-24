@@ -288,4 +288,9 @@ describe TermColors do
     obj.parse_hsl_function("hsla(#{huge}, 100%, 50%, 1)").should eq 0xff0000
     obj.parse_hsl_function("hsl(#{huge}, 100%, 50%)").should eq 0xff0000
   end
+  it "ignores bits above the low 24 when unpacking" do
+    obj = ClsColors.new
+    obj.rgb_channels(0xff112233_u32).should eq({0x11, 0x22, 0x33})
+    obj.sgr_color(0xff112233_i64, true, 0x1000000).should eq "38;2;17;34;51"
+  end
 end
