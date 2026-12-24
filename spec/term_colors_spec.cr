@@ -275,4 +275,11 @@ describe TermColors do
     obj.convert("#AbCd").should eq 0xaabbcc
     expect_raises(ArgumentError) { obj.hex_to_int("#abcd") }
   end
+  it "accepts exponents in CSS numbers" do
+    obj = ClsColors.new
+    obj.parse_rgb_function("rgb(1e2, 0, 0)").should eq 0x640000
+    obj.parse_rgb_function("rgb(1E+2% 2550e-1 0)").should eq 0xffff00
+    obj.parse_hsl_function("hsl(1.2e2, 1e2%, 50%)").should eq 0x00ff00
+    obj.parse_hsl_function("hsl(5e-1turn, 100%, 50%)").should eq 0x00ffff
+  end
 end

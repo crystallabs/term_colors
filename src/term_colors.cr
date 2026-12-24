@@ -658,8 +658,9 @@ module TermColors
 
   # -- CSS color functions ----------------------------------------------------
 
-  # A CSS `<number>`: optionally negative, integer or decimal.
-  CSS_NUM = /-?(?:\d+(?:\.\d+)?|\.\d+)/
+  # A CSS `<number>`: optionally negative, integer or decimal, with an optional
+  # exponent.
+  CSS_NUM = /-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/
 
   # A single `rgb()` component: an optionally-signed number with an optional
   # trailing `%`. The sign is load-bearing: CSS clamps a negative channel to
