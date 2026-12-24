@@ -312,4 +312,13 @@ describe TermColors do
     end
     (0..255).each { |v| obj.match(v, v, v).should eq scan.call(v, v, v) }
   end
+  it "picks the candidate that contrasts better with the background" do
+    obj = ClsColors.new
+    # Black/white candidates split at the middle of the range.
+    obj.readable_on(0x7f7f7f, 0x000000, 0xffffff).should eq 0xffffff
+    obj.readable_on(0x808080, 0x000000, 0xffffff).should eq 0x000000
+    # Other pairs split midway between the two candidates.
+    obj.readable_on(0x707070, 0x000000, 0x808080).should eq 0x000000
+    obj.readable_on(0x909090, 0x808080, 0xffffff).should eq 0xffffff
+  end
 end

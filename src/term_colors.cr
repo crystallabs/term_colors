@@ -368,9 +368,11 @@ module TermColors
     0.2126 * r + 0.7152 * g + 0.0722 * b
   end
 
-  # Picks whichever of *dark*/*light* contrasts better against *bg*.
+  # Picks whichever of *dark*/*light* contrasts better against *bg*, i.e. is
+  # further from it in `#luminance`. A tie goes to *light*.
   def readable_on(bg : Int32, dark : Int32, light : Int32) : Int32
-    luminance(bg) > 0.5 ? dark : light
+    lum = luminance(bg)
+    (lum - luminance(dark)).abs > (lum - luminance(light)).abs ? dark : light
   end
 
   # Lowercase hex digits, for `#hex`.
