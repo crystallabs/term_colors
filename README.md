@@ -52,7 +52,7 @@ use the ready-made `TermColors::Data` class.
   def rgb_channels(rgb : Int) : Tuple(Int32, Int32, Int32)
   def hex(rgb : Int32) : String
 
-# Hex string conversions.
+# Hex string conversions (ArgumentError unless "#rgb"/"#rrggbb").
   def hex_to_int(hex : String) : Int32
   def hex_to_rgb(hex : String) : Tuple(Int32, Int32, Int32)
   def rgb_to_hex(r : Array | Tuple)
@@ -66,6 +66,9 @@ use the ready-made `TermColors::Data` class.
   def match(r1 : Array | Tuple)
   def match(r1 : Int, g1 : Int, b1 : Int)
   def color_distance(r1, g1, b1, r2, g2, b2)
+
+# Index of the nearest color in xterm's 88-color palette.
+  def match88(r1 : Int, g1 : Int, b1 : Int) : Int32
 
 # 256-color palette index -> 0xRRGGBB; palette index -> smaller palette index.
   def palette_to_rgb(idx : Int) : Int32
@@ -95,7 +98,8 @@ use the ready-made `TermColors::Data` class.
 
 Tables: `Xterm` (16 ANSI colors as hex), `ColorNames` (name -> 16-color index),
 `HI2RGB`/`HI2HH` (256-color index -> RGB tuple / hex), `HI2LI`/`HI2LN`
-(256-color index -> 8-color index / name), `HSV_LUT` (`hsv_i(h)` for each
+(256-color index -> 8-color index / name), `XTERM88_RGB` (88-color index -> RGB
+tuple), `HI2XTERM88` (256-color index -> 88-color index), `HSV_LUT` (`hsv_i(h)` for each
 integer hue).
 
 ### Testing
