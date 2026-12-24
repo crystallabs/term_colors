@@ -282,4 +282,10 @@ describe TermColors do
     obj.parse_hsl_function("hsl(1.2e2, 1e2%, 50%)").should eq 0x00ff00
     obj.parse_hsl_function("hsl(5e-1turn, 100%, 50%)").should eq 0x00ffff
   end
+  it "keeps hsla() components aligned when the hue is out of Float64 range" do
+    obj = ClsColors.new
+    huge = "1" + "0" * 400
+    obj.parse_hsl_function("hsla(#{huge}, 100%, 50%, 1)").should eq 0xff0000
+    obj.parse_hsl_function("hsl(#{huge}, 100%, 50%)").should eq 0xff0000
+  end
 end

@@ -690,11 +690,13 @@ module TermColors
   def parse_hsl_function(value : String) : Int32?
     # `CSS_NUM` itself, not an interpolated `/(#{CSS_NUM})/` literal: a regex
     # literal with interpolation is compiled anew on every evaluation.
-    nums = value.scan(CSS_NUM).compact_map(&.[0].to_f?)
+    # `to_f?` below: an out-of-Float64-range literal counts as 0 but keeps its
+    # position, so the components after it aren't shifted.
+    nums = value.scan(CSS_NUM)
     return if nums.size < 3
     h = css_hue_degrees(value) % 360.0
-    s = (nums[1] / 100.0).clamp(0.0, 1.0)
-    l = (nums[2] / 100.0).clamp(0.0, 1.0)
+    s = ((nums[1][0].to_f? || 0.0) / 100.0).clamp(0.0, 1.0)
+    l = ((nums[2][0].to_f? || 0.0) / 100.0).clamp(0.0, 1.0)
     hsl_to_rgb(h, s, l)
   end
 
