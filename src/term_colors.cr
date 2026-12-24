@@ -525,12 +525,10 @@ module TermColors
     end
     # The two hex-with-alpha forms (`#rgba`, `#rrggbbaa`) are accepted by
     # dropping the alpha channel — this is a pure color library with no
-    # compositing, so the alpha carries no meaning here.
-    color = strip_hex_alpha color
-    # Only parse as hex when well-formed `#rgb`/`#rrggbb`; `convert` must
-    # degrade to the terminal default (`-1`) for malformed specs, same as for
-    # unknown names and unsupported types.
-    return hex_to_int color if hex_color? color
+    # compositing, so the alpha carries no meaning here. `convert` must degrade
+    # to the terminal default (`-1`) for malformed specs, same as for unknown
+    # names and unsupported types.
+    return parse_hex(color, alpha: true) || -1 if color.starts_with?('#')
     # Color keywords are case-insensitive in CSS/QSS; `ColorNames` has only
     # lowercase keys, so a missed lookup is retried lower-cased (the exact
     # lookup goes first so the common all-lowercase hit allocates nothing).
@@ -538,19 +536,6 @@ module TermColors
     # Unknown name -> terminal default. A named index is a 16-color palette
     # slot, and `HI2RGB[0, 16]` *is* the Xterm palette, so no hex parsing.
     idx.nil? || idx < 0 ? -1 : palette_to_rgb(idx)
-  end
-
-  # Strips the alpha channel off the two hex-with-alpha forms (`#rgba`,
-  # `#rrggbbaa`), returning the plain `#rgb`/`#rrggbb` the parser understands;
-  # any other string is returned as-is.
-  private def strip_hex_alpha(color : String) : String
-    return color unless color.starts_with?('#')
-    case color.size
-    when 5 # #rgba -> #rgb
-      color[0, 4] if color[1, 4].each_char.all?(&.to_i?(16))
-    when 9 # #rrggbbaa -> #rrggbb
-      color[0, 7] if color[1, 8].each_char.all?(&.to_i?(16))
-    end || color
   end
 
   # :ditto:
@@ -575,13 +560,6 @@ module TermColors
     -1
   end
 
-  # True only for a syntactically valid `#rgb`/`#rrggbb` hex color. Lets
-  # `#convert` reject malformed specs before they reach the raising hex parser.
-  private def hex_color?(s : String) : Bool
-    return false unless (s.size == 4 || s.size == 7) && s.starts_with?('#')
-    (1...s.size).all? { |i| s[i].to_i?(16) }
-  end
-
   # Converts a hex color value (`#abc` or `#rrggbb`) to a 24-bit `0xRRGGBB`
   # integer. Raises `ArgumentError` on anything else; see `#convert` for a
   # parser that never raises.
@@ -590,17 +568,27 @@ module TermColors
   end
 
   # Parses `#rgb`/`#rrggbb` into `0xRRGGBB`, or returns `nil` when malformed.
-  # Works on the bytes, so it allocates nothing.
-  private def parse_hex(hex : String) : Int32?
+  # With *alpha*, `#rgba`/`#rrggbbaa` are accepted too and their alpha digits
+  # are validated but dropped. Works on the bytes, so it allocates nothing.
+  private def parse_hex(hex : String, alpha : Bool = false) : Int32?
     bytes = hex.to_slice
-    return unless bytes.size.in?(4, 7) && bytes[0] == '#'.ord
+    return unless bytes[0]? == '#'.ord
+
+    # Number of digits that make up the color proper.
+    digits = case bytes.size
+             when 4 then 3
+             when 7 then 6
+             when 5 then alpha ? 3 : return
+             when 9 then alpha ? 6 : return
+             else        return
+             end
 
     col = 0
     (1...bytes.size).each do |i|
       digit = bytes[i].unsafe_chr.to_i?(16) || return
-      col = (col << 4) | digit
+      col = (col << 4) | digit if i <= digits
     end
-    return col if bytes.size == 7
+    return col if digits == 6
 
     # Expand `#abc` into `#aabbcc` arithmetically: each nibble `n` becomes
     # the byte `nn`, i.e. `n * 0x11`.

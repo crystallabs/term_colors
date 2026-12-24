@@ -268,4 +268,11 @@ describe TermColors do
     end
     obj.hex_to_int("#FF8800").should eq 0xff8800
   end
+  it "validates the dropped alpha digits of a hex spec" do
+    obj = ClsColors.new
+    obj.convert("#abcg").should eq -1
+    obj.convert("#112233g4").should eq -1
+    obj.convert("#AbCd").should eq 0xaabbcc
+    expect_raises(ArgumentError) { obj.hex_to_int("#abcd") }
+  end
 end
