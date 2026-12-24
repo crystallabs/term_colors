@@ -246,4 +246,18 @@ describe TermColors do
     obj.hsv(120).should eq "#00ff00"
     obj.hsv(0).should eq "#ff0000"
   end
+  it "degrades malformed channel lists to the default" do
+    obj = ClsColors.new
+    obj.convert([1, 2]).should eq -1
+    obj.convert({1, 2}).should eq -1
+    obj.convert([] of Int32).should eq -1
+    obj.convert([300, 0, 0]).should eq -1
+    obj.convert({0, -5, 0}).should eq -1
+    obj.convert([1e20, 0.0, 0.0]).should eq -1
+    obj.convert([Float64::NAN, 0.0, 0.0]).should eq -1
+    obj.convert(["1", "x", "3"]).should eq -1
+    obj.convert(["1", "2", "3"]).should eq 0x010203
+    obj.convert([255.0, 136.0, 0.0]).should eq 0xff8800
+    obj.convert({255_u8, 136_u8, 0_u8}).should eq 0xff8800
+  end
 end

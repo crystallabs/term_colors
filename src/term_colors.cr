@@ -555,10 +555,19 @@ module TermColors
 
   # :ditto:
   #
-  # `Tuple` and `Array` share one body: both index with `[](Int)` and yield
-  # `.to_i`-able elements, so one method packs either form of `{r, g, b}`.
+  # `Tuple` and `Array` share one body. A list with fewer than three channels,
+  # or with a channel outside `0..255`, is malformed and yields `-1`.
   def convert(color : Tuple | Array)
-    rgb(color[0].to_i, color[1].to_i, color[2].to_i)
+    return -1 if color.size < 3
+    packed = 0
+    3.times do |i|
+      channel = color[i]
+      channel = channel.to_i? if channel.is_a?(String)
+      # Checked before `to_i`, which raises on a huge or NaN Float.
+      return -1 unless channel && channel >= 0 && channel < 256
+      packed = (packed << 8) | channel.to_i
+    end
+    packed
   end
 
   # :nodoc:
