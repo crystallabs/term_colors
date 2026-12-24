@@ -348,4 +348,19 @@ describe TermColors do
     end
     obj.sgr_color(0xff8800, true, 8).should eq "31"
   end
+  it "returns the same index when colors compete for a cache slot" do
+    obj = ClsColors.new
+    # More distinct colors than slots, visited twice.
+    2.times do
+      (0...0x1000000).step(1009) do |color|
+        r, g, b = obj.rgb_channels(color)
+        idx = obj.match(r, g, b)
+        obj.match(r, g, b).should eq idx
+        best = (0...256).min_of { |i| obj.color_distance(r, g, b, *TermColors::HI2RGB[i]) }
+        obj.color_distance(r, g, b, *TermColors::HI2RGB[idx]).should eq best
+      end
+    end
+    obj.match(0, 0, 0).should eq 0
+    obj.match88(0, 0, 0).should eq 0
+  end
 end

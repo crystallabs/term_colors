@@ -9,13 +9,16 @@
 module TermColors
   VERSION = "2.1.0"
 
-  # Storage cache for `#match` method
-  CACHE_MATCH = {} of Int32 => Int32
+  # Number of bits in a slot index of the `#match` caches.
+  CACHE_MATCH_BITS = 12
 
-  # Upper bound on `CACHE_MATCH`. Key is the full 24-bit RGB value, so an
-  # animated TrueColor source can feed `#match` unbounded distinct keys; on
-  # overflow the cache is cleared wholesale.
-  CACHE_MATCH_LIMIT = 65_536
+  # Storage cache for `#match` method: a direct-mapped table in which each
+  # color has one possible slot, and a newer color replaces an older one.
+  #
+  # An entry is `(color << 8) | index`, a single word, so threads can share the
+  # table without locking: a reader sees either a whole entry or another whole
+  # entry. The initial zeros are valid too, as they say that black is index 0.
+  CACHE_MATCH = Slice(UInt32).new(1 << CACHE_MATCH_BITS)
 
   # 16 XTerm Colors.
   #
@@ -117,8 +120,8 @@ module TermColors
     pal
   end
 
-  # Storage cache for `#match88`, bounded by `CACHE_MATCH_LIMIT`.
-  CACHE_MATCH_88 = {} of Int32 => Int32
+  # Storage cache for `#match88`; same layout as `CACHE_MATCH`.
+  CACHE_MATCH_88 = Slice(UInt32).new(1 << CACHE_MATCH_BITS)
 
   # Takes color value and returns index of the nearest/closest matching color in the current palette.
   def match(r1 : String)
@@ -138,26 +141,27 @@ module TermColors
     # Normalize to Int32 up front: the shifts below would overflow a narrow
     # type (`UInt8`), and `color_distance` would underflow an unsigned one.
     r1 = r1.to_i32; g1 = g1.to_i32; b1 = b1.to_i32
-    hash = rgb(r1, g1, b1)
-
-    # Single hash probe on the cache-hit path; old `has_key?` + `[]` probed twice.
-    CACHE_MATCH.fetch(hash) do
-      li = nearest_256(r1, g1, b1)
-      CACHE_MATCH.clear if CACHE_MATCH.size >= CACHE_MATCH_LIMIT
-      CACHE_MATCH[hash] = li
-    end
+    cached_match(CACHE_MATCH, rgb(r1, g1, b1)) { nearest_256(r1, g1, b1) }
   end
 
   # Like `#match`, but against xterm's 88-color palette (`XTERM88_RGB`).
   def match88(r1 : Int, g1 : Int, b1 : Int) : Int32
     r1 = r1.to_i32; g1 = g1.to_i32; b1 = b1.to_i32
-    hash = rgb(r1, g1, b1)
+    cached_match(CACHE_MATCH_88, rgb(r1, g1, b1)) { nearest_index(XTERM88_RGB, r1, g1, b1) }
+  end
 
-    CACHE_MATCH_88.fetch(hash) do
-      li = nearest_index(XTERM88_RGB, r1, g1, b1)
-      CACHE_MATCH_88.clear if CACHE_MATCH_88.size >= CACHE_MATCH_LIMIT
-      CACHE_MATCH_88[hash] = li
-    end
+  # Returns the palette index stored for *color* in *cache*, or the block's
+  # value after storing it.
+  private def cached_match(cache : Slice(UInt32), color : Int32, & : -> Int32) : Int32
+    key = color.to_u32!
+    # Multiplicative hashing; the top bits are the well-mixed ones.
+    slot = (key &* 0x9E3779B1_u32) >> (32 - CACHE_MATCH_BITS)
+    entry = cache.unsafe_fetch(slot)
+    return (entry & 0xff).to_i32 if entry >> 8 == key
+
+    li = yield
+    cache.unsafe_put(slot, (key << 8) | li.to_u32)
+    li
   end
 
   # Same result as `nearest_index(HI2RGB, ...)`, without scanning the cube and
